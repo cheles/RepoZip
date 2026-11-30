@@ -106,7 +106,7 @@ See [PRIVACY.md](PRIVACY.md). In short, RepoZip has no servers, analytics, ads o
 
 ### Checklist
 
-- [ ] Set `oauthClientId` in `src/config.js` (see above). `npm run package` warns while it's empty.
+- [x] `oauthClientId` is set in `src/config.js`. To use a different OAuth App, change it there; `npm run package` warns if it's empty.
 - [ ] Publish `PRIVACY.md` at a public URL, for example the file's page in your public repository or GitHub Pages.
 - [ ] Run `npm test`, `npm run test:e2e` and `npm run package`. Upload `dist/repozip-<version>.zip`.
 - [ ] Run `npm run store-assets` to create store images in `store/`:

@@ -534,11 +534,18 @@ for (const name of wanted) {
       };
 
       try {
-        // Without a client ID the popup points to the setting instead of failing silently.
-        await popup.click(`document.getElementById('signin')`);
-        await popup.waitFor(`document.getElementById('account-result').textContent.includes("isn't set up")`);
-        assert.equal(await popup.evaluate(`document.getElementById('advanced').open`), true);
+        const builtInClientId = await popup.evaluate(`globalThis.RepoZip.Config.oauthClientId`);
+        if (builtInClientId) {
+          assert.equal(await popup.evaluate(`document.getElementById('client-state').textContent`), 'Using the built-in OAuth App.');
+        } else {
+          // Without a client ID the popup points to the setting instead of failing silently.
+          await popup.click(`document.getElementById('signin')`);
+          await popup.waitFor(`document.getElementById('account-result').textContent.includes("isn't set up")`);
+          assert.equal(await popup.evaluate(`document.getElementById('advanced').open`), true);
+        }
 
+        // A Client ID under Advanced overrides the built-in OAuth App.
+        await popup.evaluate(`document.getElementById('advanced').open = true`);
         await popup.evaluate(`document.getElementById('client-input').value = '${CLIENT_ID}'`);
         await popup.click(`document.querySelector('#client-form button')`);
         await popup.waitFor(`document.getElementById('advanced-result').textContent === 'Client ID saved.'`);
