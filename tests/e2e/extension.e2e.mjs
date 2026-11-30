@@ -484,6 +484,7 @@ for (const name of wanted) {
 
     test('Sign in with GitHub runs the device flow and the page uses (and recovers from) the saved sign-in', async () => {
       const CLIENT_ID = 'Ov23liRepoZipE2E01';
+      const UNKNOWN_CLIENT_ID = 'Ov23liNotRegistered0';
       const FAKE_TOKEN = 'e2e-placeholder-not-a-real-credential';
       const popup = await openPage(conn, `chrome-extension://${extensionId}/popup/popup.html`);
       await popup.waitFor(`document.getElementById('account-signed-out').hidden === false`);
@@ -491,10 +492,11 @@ for (const name of wanted) {
       // Stand in for GitHub's OAuth endpoints, which need a registered OAuth App.
       await popup.evaluate(`chrome.runtime.sendMessage({ type: 'repozip:auth-cancel' })`); // wakes the service worker
       const worker = await attachServiceWorker(conn, extensionId);
-      const oauthRequests = [];
+      const deviceCodeRequests = [];
+      const tokenRequests = [];
       let tokenPolls = 0;
-      const json = (body, cors) => ({
-        responseCode: 200,
+      const json = (body, { cors = false, status = 200 } = {}) => ({
+        responseCode: status,
         responseHeaders: [
           { name: 'Content-Type', value: 'application/json' },
           ...(cors ? [{ name: 'Access-Control-Allow-Origin', value: '*' }] : []),
@@ -504,17 +506,21 @@ for (const name of wanted) {
       const onWorkerRequest = ({ method, params, sessionId }) => {
         if (method !== 'Fetch.requestPaused' || sessionId !== worker.id) return;
         const { url, method: httpMethod, postData = '' } = params.request;
+        const form = Object.fromEntries(new URLSearchParams(postData));
         let reply = null;
         if (httpMethod !== 'OPTIONS') {
           // github.com sends no CORS headers: the worker must reach it through its host permission.
           if (url === 'https://github.com/login/device/code') {
-            oauthRequests.push(Object.fromEntries(new URLSearchParams(postData)));
-            reply = json({ device_code: 'e2e-device-code', user_code: 'WDJB-MJHT', verification_uri: 'https://github.com/login/device', expires_in: 900, interval: 1 });
+            deviceCodeRequests.push(form);
+            reply =
+              form.client_id === UNKNOWN_CLIENT_ID
+                ? json({ error: 'Not Found' }, { status: 404 }) // what GitHub answers for an unknown Client ID
+                : json({ device_code: 'e2e-device-code', user_code: 'WDJB-MJHT', verification_uri: 'https://github.com/login/device', expires_in: 900, interval: 1 });
           } else if (url === 'https://github.com/login/oauth/access_token') {
-            oauthRequests.push(Object.fromEntries(new URLSearchParams(postData)));
+            tokenRequests.push(form);
             reply = ++tokenPolls < 2 ? json({ error: 'authorization_pending' }) : json({ access_token: FAKE_TOKEN, token_type: 'bearer', scope: 'repo' });
           } else if (url === 'https://api.github.com/user') {
-            reply = json({ login: 'octocat' }, true);
+            reply = json({ login: 'octocat' }, { cors: true });
           }
         }
         worker
@@ -544,15 +550,27 @@ for (const name of wanted) {
           assert.equal(await popup.evaluate(`document.getElementById('advanced').open`), true);
         }
 
-        // A Client ID under Advanced overrides the built-in OAuth App.
-        await popup.evaluate(`document.getElementById('advanced').open = true`);
-        await popup.evaluate(`document.getElementById('client-input').value = '${CLIENT_ID}'`);
-        await popup.click(`document.querySelector('#client-form button')`);
-        await popup.waitFor(`document.getElementById('advanced-result').textContent === 'Client ID saved.'`);
-
+        // A Client ID under Advanced overrides the built-in OAuth App. Start with one GitHub doesn't know.
+        const saveClientId = async (value) => {
+          await popup.evaluate(`document.getElementById('advanced').open = true`);
+          await popup.evaluate(`document.getElementById('client-input').value = '${value}'`);
+          await popup.click(`document.querySelector('#client-form button')`);
+          await popup.waitFor(`document.getElementById('client-state').textContent === 'Using your own OAuth App.'`);
+        };
+        await saveClientId(UNKNOWN_CLIENT_ID);
         await popup.click(`document.getElementById('signin')`);
-        await popup.waitFor(`document.getElementById('device-code').textContent === 'WDJB-MJHT'`, { message: 'device code shown' });
+        await popup.waitFor(`document.getElementById('account-result').textContent.includes("doesn't recognise the OAuth App Client ID")`);
+        assert.equal(await popup.evaluate(`document.getElementById('advanced').open`), true, 'Advanced opens to fix the Client ID');
+
+        // Saving a working Client ID clears the error and continues to the GitHub code without another click.
+        await saveClientId(CLIENT_ID);
+        await popup.waitFor(`document.getElementById('device-code').textContent === 'WDJB-MJHT'`, { message: 'sign-in resumed after saving the Client ID' });
         assert.equal(await popup.evaluate(`document.getElementById('device-flow').hidden`), false);
+        assert.equal(await popup.evaluate(`document.getElementById('account-result').textContent`), '', 'the stale error is gone');
+        assert.deepEqual(deviceCodeRequests, [
+          { client_id: UNKNOWN_CLIENT_ID, scope: 'repo' },
+          { client_id: CLIENT_ID, scope: 'repo' },
+        ]);
         await popup.screenshot(`${name}-popup-signin.png`, 'document.body');
 
         await popup.click(`document.getElementById('device-open')`);
@@ -566,8 +584,7 @@ for (const name of wanted) {
         await popup.waitFor(`document.getElementById('account-name').textContent === 'Signed in to GitHub as octocat.'`, {
           message: 'signed-in state',
         });
-        assert.deepEqual(oauthRequests[0], { client_id: CLIENT_ID, scope: 'repo' });
-        assert.deepEqual(oauthRequests.at(-1), {
+        assert.deepEqual(tokenRequests.at(-1), {
           client_id: CLIENT_ID,
           device_code: 'e2e-device-code',
           grant_type: 'urn:ietf:params:oauth:grant-type:device_code',

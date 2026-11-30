@@ -10,6 +10,8 @@ const CLIENT_ID_PATTERN = /^[A-Za-z0-9._-]{8,64}$/;
 const $ = (id) => document.getElementById(id);
 let activeTab = null;
 let pageStatus = null;
+// Set when sign-in failed for lack of a working Client ID, so saving one carries on with the sign-in.
+let resumeSignIn = false;
 
 init();
 
@@ -136,17 +138,22 @@ async function renderAccount() {
 }
 
 async function signIn() {
+  resumeSignIn = false;
   showResult($('account-result'), 'Contacting GitHub…');
   $('signin').disabled = true;
   try {
     const response = await chrome.runtime.sendMessage({ type: 'repozip:auth-start' });
     if (!response?.ok) {
       showResult($('account-result'), response?.error || 'Sign-in failed.', 'error');
-      if (response?.code === 'no-client-id' || response?.code === 'incorrect_client_credentials') openAdvanced('client-input');
+      if (response?.code === 'no-client-id' || response?.code === 'incorrect_client_credentials') {
+        resumeSignIn = true;
+        openAdvanced('client-input');
+      }
       return;
     }
     showResult($('account-result'), '');
     await renderAccount();
+    $('device-flow').scrollIntoView({ block: 'nearest' });
   } finally {
     $('signin').disabled = false;
   }
@@ -234,6 +241,9 @@ async function saveClientId(event) {
   else await chrome.storage.local.remove('oauthClientId');
   showResult($('advanced-result'), value ? 'Client ID saved.' : 'Client ID cleared.', 'ok');
   await renderClientState();
+  // The earlier "not set up" or "not recognised" error no longer applies.
+  if ($('account-result').classList.contains('error')) showResult($('account-result'), '');
+  if (resumeSignIn && (value || Config.oauthClientId)) await signIn();
 }
 
 async function saveToken(event) {
