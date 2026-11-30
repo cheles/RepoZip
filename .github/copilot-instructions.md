@@ -24,6 +24,8 @@ End-to-end options (environment variables):
 
 The end-to-end tests in each browser suite share one browser, page and state (`commit`, `folderTree`), so run the suite as a whole rather than filtering to a single test. There is no linter; `node --check <file>` is the quick syntax check.
 
+`.mcp.json` configures a Playwright MCP server (pinned `@playwright/mcp`, using the installed Edge). Use it to inspect live github.com markup, for example before changing the selectors or embedded-JSON parsing in `content.js`. It can't load the unpacked extension, so test the extension with `npm run test:e2e`. The `--allow-remote=all` flag is there because some npm registry proxies serve tarballs from a different host, which npm 12 blocks by default.
+
 ## Architecture
 
 **Shared modules without a bundler.** Each `src/*.js` file is an IIFE that attaches its API to `globalThis.RepoZip.<Name>` (`Zip`, `GitHub`, `Downloader`, `Auth`, `Config`) and also sets `module.exports`, so the same file runs as a content script, in the service worker, in the popup, and in Node tests via `createRequire`. Keep `package.json` free of `"type": "module"`, or Node loads `src/*.js` as ESM and the tests break. Tests and tools are `.mjs`.

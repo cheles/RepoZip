@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "type": "local",
+      "command": "npx",
+      "args": ["--allow-remote=all", "-y", "@playwright/mcp@0.0.86", "--browser", "msedge"],
+      "tools": ["*"]
+    }
+  }
+}
