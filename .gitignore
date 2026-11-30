@@ -1,0 +1,32 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.zip
+*.crx
+
+# Secrets: never commit these.
+# Chrome/Edge signing key from "Pack extension", certificates, tokens and local env files.
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+.env
+.env.*
+secrets/
+credentials*.json
+.npmrc
+
+# Logs and test output
+*.log
+npm-debug.log*
+test-results/
+e2e-artifacts/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

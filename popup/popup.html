@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>RepoZip for GitHub</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="../icons/icon32.png" width="24" height="24" alt="" />
+      <h1>RepoZip <span>for GitHub</span></h1>
+    </header>
+
+    <section aria-labelledby="page-heading">
+      <h2 id="page-heading">This page</h2>
+      <p id="page-context" class="muted">Checking the current tab…</p>
+      <div class="buttons">
+        <button type="button" id="dl-selected" class="primary" disabled>Download selected</button>
+        <button type="button" id="dl-folder" disabled>Download this folder</button>
+        <button type="button" id="dl-repo" disabled>Download whole repository</button>
+      </div>
+      <p class="hint">Tick rows (or double-click them) in a repository's file list, then click Download.</p>
+    </section>
+
+    <section aria-labelledby="account-heading">
+      <h2 id="account-heading">GitHub account</h2>
+
+      <div id="account-signed-in" hidden>
+        <p id="account-name"></p>
+        <div class="buttons inline">
+          <button type="button" id="account-check">Check access</button>
+          <button type="button" id="account-signout">Sign out</button>
+        </div>
+      </div>
+
+      <div id="account-signed-out" hidden>
+        <button type="button" id="signin" class="primary wide">Sign in with GitHub</button>
+        <p class="hint">
+          Optional: lets RepoZip read your private repositories through the GitHub API (5,000 requests/hour). Your
+          sign-in stays in this browser and is only sent to GitHub.
+        </p>
+      </div>
+
+      <div id="device-flow" hidden>
+        <p>Enter this code on GitHub to finish signing in:</p>
+        <p class="code" id="device-code"></p>
+        <div class="buttons inline">
+          <button type="button" id="device-open" class="primary">Copy code and open GitHub</button>
+          <button type="button" id="device-cancel">Cancel</button>
+        </div>
+        <p class="hint">Waiting for you to approve RepoZip on GitHub. You can close this popup.</p>
+      </div>
+
+      <p id="account-result" class="result" role="status" aria-live="polite"></p>
+      <p id="browser-session" class="hint"></p>
+    </section>
+
+    <section aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <div class="field">
+        <label for="theme">Theme</label>
+        <select id="theme">
+          <option value="auto">Match browser &amp; system</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+      <p class="hint" id="theme-hint">
+        Follows your browser's light or dark appearance, and your system's when the browser is set to System or Device.
+      </p>
+      <label class="toggle"><input type="checkbox" id="showCheckboxes" /> Show checkboxes in file lists</label>
+      <label class="toggle"><input type="checkbox" id="showButton" /> Show floating download button</label>
+      <label class="toggle"><input type="checkbox" id="compress" /> Compress files inside the ZIP</label>
+      <label class="toggle"><input type="checkbox" id="singleFileRaw" /> Save a single selected file without zipping</label>
+    </section>
+
+    <details id="advanced">
+      <summary>Advanced</summary>
+
+      <h3>OAuth App Client ID</h3>
+      <p class="hint" id="client-state"></p>
+      <form id="client-form" autocomplete="off">
+        <label class="sr-only" for="client-input">OAuth App Client ID</label>
+        <input id="client-input" type="text" placeholder="Ov23li…" spellcheck="false" autocomplete="off" />
+        <button type="submit">Save</button>
+      </form>
+      <p class="hint">
+        Used by <em>Sign in with GitHub</em>. Register an
+        <a href="https://github.com/settings/applications/new" target="_blank" rel="noopener">OAuth App</a>
+        with <em>Enable Device Flow</em> ticked and paste its Client ID. Leave empty to use the built-in one.
+      </p>
+
+      <h3>Personal access token</h3>
+      <form id="token-form" autocomplete="off">
+        <label class="sr-only" for="token-input">Personal access token</label>
+        <input id="token-input" type="password" placeholder="ghp_… or github_pat_…" spellcheck="false" autocomplete="off" />
+        <button type="submit">Save</button>
+      </form>
+      <p class="hint">
+        Instead of signing in, you can use a
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a>
+        with read-only <em>Contents</em> access, or a
+        <a href="https://github.com/settings/tokens/new?scopes=repo&amp;description=RepoZip" target="_blank" rel="noopener">classic token</a>
+        (<code>repo</code> scope for private repositories).
+      </p>
+      <div class="buttons inline">
+        <button type="button" id="rate-check">Check rate limit</button>
+      </div>
+      <p id="advanced-result" class="result" role="status" aria-live="polite"></p>
+    </details>
+
+    <script src="../src/config.js"></script>
+    <script src="../src/auth.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

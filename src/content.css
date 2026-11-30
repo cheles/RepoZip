@@ -1,0 +1,27 @@
+/* RepoZip - styles injected into github.com. */
+
+.repozip-cb {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 8px 0 0 !important;
+  vertical-align: middle;
+  cursor: pointer;
+  accent-color: var(--fgColor-accent, #0969da);
+  opacity: 0.45;
+  transition: opacity 0.1s ease;
+}
+
+tr:hover .repozip-cb,
+[role="row"]:hover .repozip-cb,
+thead .repozip-cb,
+.repozip-cb:checked,
+.repozip-cb:indeterminate,
+.repozip-cb:focus-visible {
+  opacity: 1;
+}
+
+tr.repozip-selected > td,
+[role="row"].repozip-selected {
+  background-color: var(--bgColor-accent-muted, rgba(84, 174, 255, 0.2)) !important;
+}

@@ -1,0 +1,13 @@
+{
+  "name": "repozip-extension",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Browser extension (Chrome & Edge, Manifest V3) that downloads selected GitHub files and folders as a ZIP.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:e2e": "node tests/e2e/extension.e2e.mjs",
+    "package": "node tools/package.mjs",
+    "store-assets": "node tools/store-assets.mjs"
+  }
+}
