@@ -181,3 +181,7 @@ Optional environment variables:
 - `GITHUB_TOKEN`: used only by the test to compute expected results.
 
 `tools/generate-icons.ps1` regenerates the icons (Windows).
+
+## License
+
+[MIT](LICENSE): free for anyone to use, copy, modify and redistribute, including commercially.
